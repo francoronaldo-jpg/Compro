@@ -406,6 +406,26 @@ footer .wrap{padding-block:18px 8px}
 .cpop .cpop-f{font-size:13px;color:var(--muted)}
 @keyframes cpopin{from{opacity:0;transform:translate(-50%,-12px)}to{opacity:1;transform:translate(-50%,0)}}
 @media (prefers-reduced-motion: reduce){.cpop{animation:none}}
+
+/* responsivo: nada pode passar da largura da tela */
+html,body{max-width:100%;overflow-x:hidden}
+@supports (overflow:clip){html,body{overflow-x:clip}}
+img,svg,video,canvas{max-width:100%}
+.scrim.center{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.welcome{max-width:min(440px,100%);min-width:0}
+@media (max-width:420px){.welcome{padding:18px 16px;gap:10px}.welcome h2{font-size:22px}.welcome li{font-size:13.5px}.wmascot{width:66px;height:auto}}
+.bnav button{min-width:0}
+.bnav button b[data-coinbal]{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:360px){.bnav button{font-size:10.5px}}
+.two{grid-template-columns:minmax(0,1fr)}
+@media (min-width:900px){.two{grid-template-columns:minmax(0,1fr) 360px}}
+.stack{grid-template-columns:minmax(0,1fr)}
+.two>*,.stack>*,.panel{min-width:0}
+.seg{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.seg button{min-width:0;overflow-wrap:anywhere}
+.sec-h h2.hot-h{white-space:normal;flex-wrap:wrap;min-width:0;max-width:100%}
+.sec-h>*{min-width:0;max-width:100%}
+.oid,.done h2,.lead{overflow-wrap:anywhere}
 </style>
 
 <div class="top">
