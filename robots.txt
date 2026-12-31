@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /painel/
+Disallow: /api/
+
+Sitemap: https://www.shopcompro.com.br/sitemap.xml

@@ -1,6 +1,20 @@
-// Recebe eventos anônimos do app: visita, busca, compra simulada e tempo de navegação.
+// Recebe eventos anônimos do app: visita, busca, compra simulada, compartilhamento e tempo de navegação.
 // Não recebe nem guarda nome, endereço, e-mail, IP ou dados de cadastro.
 const { redis, today, cityOf, clean, body } = require('./_lib');
+
+// Origem da visita com nome amigável. Só o domínio ou a etiqueta do link, nunca o endereço completo.
+const SOURCES = [
+  [/^indicacao$/, 'Link de indicação'], [/^direto$/, 'Direto ou não identificado'], [/^app$/, 'App instalado'],
+  [/whatsapp|^wa(\.me)?$/, 'WhatsApp'], [/instagram|^ig$/, 'Instagram'], [/tiktok/, 'TikTok'], [/facebook|^fb$/, 'Facebook'],
+  [/linkedin|^lnkd\.in$/, 'LinkedIn'], [/youtube|^youtu\.be$/, 'YouTube'], [/^(x|twitter)$|^t\.co$|(^|\.)(x|twitter)\.com$/, 'X (Twitter)'],
+  [/telegram|^t\.me$/, 'Telegram'], [/google/, 'Google'], [/bing/, 'Bing'], [/claude\.ai/, 'Link do Claude'],
+];
+function sourceOf(v) {
+  const s = clean(v, 60).toLowerCase().replace(/^www\./, '').replace(/[^a-z0-9._-]/g, '');
+  if (!s) return 'Direto ou não identificado';
+  const hit = SOURCES.find(([re]) => re.test(s));
+  return hit ? hit[1] : s;
+}
 
 const EVERY_N_USERS = 100; // cupom para cada 100º visitante único
 
@@ -10,7 +24,7 @@ module.exports = async (req, res) => {
     const b = await body(req);
     const e = clean(b.e, 10);
     const vid = clean(b.vid, 40).replace(/[^A-Za-z0-9]/g, '');
-    if (!vid || !['visit', 'search', 'purchase', 'time'].includes(e)) return res.status(400).json({ error: 'evento inválido' });
+    if (!vid || !['visit', 'search', 'purchase', 'time', 'share'].includes(e)) return res.status(400).json({ error: 'evento inválido' });
     const day = today();
     const city = cityOf(req);
     const now = Date.now();
@@ -21,7 +35,7 @@ module.exports = async (req, res) => {
       const cmds = [
         ['INCR', 'c:visits'], ['INCR', 'c:visits:' + day], ['EXPIRE', 'c:visits:' + day, 3456000],
         ['SADD', 'c:uniq:' + day, vid], ['EXPIRE', 'c:uniq:' + day, 3456000],
-        ['ZINCRBY', 'c:cities', 1, city],
+        ['ZINCRBY', 'c:cities', 1, city], ['ZINCRBY', 'c:src', 1, sourceOf(b.src)],
         ['LPUSH', 'c:recent', JSON.stringify({ t: now, e: 'visita', city })], ['LTRIM', 'c:recent', 0, 59],
       ];
       if (isNew) {
@@ -46,6 +60,9 @@ module.exports = async (req, res) => {
         if (b.first) cmds.push(['INCR', 'c:time:n'], ['INCR', 'c:time:n:' + day], ['EXPIRE', 'c:time:n:' + day, 3456000]);
         await redis(cmds);
       }
+    } else if (e === 'share') {
+      const k = clean(b.k, 10);
+      if (['produto', 'compra', 'convite'].includes(k)) await redis([['ZINCRBY', 'c:shares', 1, k]]);
     } else if (e === 'search') {
       const q = clean(b.q, 40).toLowerCase();
       if (q) await redis([
