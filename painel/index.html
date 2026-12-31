@@ -93,6 +93,8 @@ function dash(d){
  </section>
  <div class="grid">
   <div class="card span2"><h2>Últimos 14 dias</h2>${chart(d.series)}</div>
+  <div class="card"><h2>De onde vêm as visitas</h2>${rank(d.sources||[])}</div>
+  <div class="card"><h2>Compartilhamentos</h2>${rank((d.shares||[]).map(x=>({k:({produto:'Produto',compra:'Compra concluída',convite:'Convite'})[x.k]||x.k,v:x.v})))}</div>
   <div class="card"><h2>Locais de acesso (cidade aproximada)</h2>${rank(d.cities)}</div>
   <div class="card"><h2>Visitantes únicos por cidade</h2>${rank(d.citiesUniq)}</div>
   <div class="card"><h2>Produtos mais comprados</h2>${rank(d.products,v=>n(v)+' un.')}</div>
